@@ -1,0 +1,59 @@
+[package]
+name = "parquet2bson"
+version = "0.1.0"
+edition = "2021"
+description = "High-performance Parquet to BSON converter"
+authors = ["parquet2bson"]
+
+[[bin]]
+name = "parquet2bson"
+path = "src/main.rs"
+
+[dependencies]
+# Parquet / Arrow columnar reading
+parquet = { version = "52" }
+arrow-array = "52"
+arrow-schema = "52"
+
+# BSON serialization (used only for Decimal128 parsing; all other types written as raw bytes)
+bson = { version = "2" }
+
+# Parallelism
+rayon = "1.10"
+
+# CLI
+clap = { version = "4", features = ["derive", "env"] }
+
+# Progress bars
+indicatif = { version = "0.17", features = ["rayon"] }
+
+# Structured logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# Utilities
+thiserror = "1"
+anyhow = "1"
+serde_json = "1"
+bytes = "1"
+
+# Fast integer-to-string for BSON array indices (stack-allocated, zero heap)
+itoa = "1"
+
+# jemalloc: per-thread arenas eliminate malloc contention in parallel workloads.
+# Critical for throughput when many threads are simultaneously allocating BSON buffers.
+# Disabled on Windows (MSVC) where jemalloc is not supported.
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+tikv-jemallocator = "0.6"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.bench]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
